@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nelly's Day</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter and Playfair Display for a classy, romantic feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f5f0;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(214, 198, 179, 0.25) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(166, 124, 82, 0.12) 0px, transparent 50%);
+            color: #2c2825;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-serif-display {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Subtle winding dashed path between cards */
+        .roadmap-line {
+            background-image: linear-gradient(to bottom, #cbbba8 50%, transparent 50%);
+            background-size: 2px 12px;
+            background-repeat: repeat-y;
+        }
+        /* Elevated glassmorphic cards */
+        .roadmap-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 10px 30px -10px rgba(44, 40, 37, 0.08), 0 4px 6px -4px rgba(44, 40, 37, 0.04);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+        }
+        .roadmap-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 35px -12px rgba(44, 40, 37, 0.12), 0 8px 10px -6px rgba(44, 40, 37, 0.05);
+        }
+        /* Active milestone glow */
+        .node-done {
+            background: linear-gradient(135deg, #b88b5d 0%, #8c6239 100%);
+            border-color: #faf8f5;
+            box-shadow: 0 0 0 4px rgba(166, 124, 82, 0.18), 0 6px 14px rgba(140, 98, 57, 0.25);
+        }
+        .node-pending {
+            background: #fdfbf9;
+            border-color: #d6ccc2;
+            box-shadow: 0 4px 10px rgba(44, 40, 37, 0.04);
+        }
+        /* Subtle polaroid photo framing */
+        .photo-frame {
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+        }
+        /* Custom export button sheen */
+        .btn-primary {
+            background: linear-gradient(135deg, #2a2420 0%, #171412 100%);
+            box-shadow: 0 12px 24px -8px rgba(23, 20, 18, 0.35);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.12), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.6s ease;
+        }
+        .btn-primary:hover:not(:disabled)::after {
+            left: 150%;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6ccc2;
+            border-radius: 3px;
+        }
+        /* Toast notification animation */
+        @keyframes slideUp {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .toast-animate {
+            animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* Smooth card entrance */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-card {
+            opacity: 0;
+            animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-8 px-4 sm:px-6">
+
+    <!-- Header Section -->
+    <header class="w-full max-w-md text-center mb-12">
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 mb-4 text-[10px] font-semibold tracking-[0.2em] uppercase bg-white/80 backdrop-blur-sm text-[#8c6239] border border-[#e5dcd3] rounded-full shadow-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#a67c52] animate-pulse"></span>
+            Secret Mission • Do Not Scan
+        </div>
+        <h1 class="font-serif-display text-4xl sm:text-5xl font-semibold text-[#1f1b18] tracking-tight mb-3">
+            Nelly's Day
+        </h1>
+        <p class="text-sm text-[#6d6055] leading-relaxed max-w-xs mx-auto">
+            Five little moments to capture today. Tap each stop to snap or upload our photo. Everything stays saved right on your phone!
+        </p>
+
+        <!-- Progress Bar -->
+        <div class="mt-7 bg-[#e8dfd5] rounded-full h-2 w-full overflow-hidden shadow-inner p-[1px]">
+            <div id="progressBar" class="bg-gradient-to-r from-[#c49a6c] to-[#8c6239] h-full rounded-full transition-all duration-700 ease-out" style="width: 0%;"></div>
+        </div>
+        <p id="progressText" class="text-[11px] font-medium tracking-wide text-[#7a6b5e] mt-2.5 uppercase">0 of 5 moments captured</p>
+    </header>
+
+    <!-- Roadmap Container -->
+    <main class="w-full max-w-md relative flex-grow">
+        <!-- Vertical connecting dashed line -->
+        <div class="absolute left-7 top-6 bottom-6 w-[2px] roadmap-line z-0"></div>
+
+        <!-- Stops will be injected here via JS -->
+        <div id="roadmapList" class="space-y-7 relative z-10"></div>
+    </main>
+
+    <!-- Export & Reset Section -->
+    <footer class="w-full max-w-md mt-14 mb-8 flex flex-col items-center gap-3">
+        <button id="exportBtn" class="btn-primary w-full py-4 px-6 text-[#faf8f5] font-medium tracking-wide rounded-2xl transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export Roadmap Album</span>
+        </button>
+        <p id="exportHint" class="text-xs text-[#8a7d71] text-center">
+            Creates a single keepsake image of our whole day.
+        </p>
+
+        <button id="resetBtn" class="mt-4 text-xs text-[#9c8f83] hover:text-red-600 underline transition-colors">
+            Reset all photos
+        </button>
+    </footer>
+
+    <!-- Hidden File Input for Camera / Gallery -->
+    <input type="file" id="cameraInput" accept="image/*" class="hidden">
+
+    <!-- Hidden Canvas for Generating the Exported Album -->
+    <canvas id="exportCanvas" class="hidden"></canvas>
+
+    <!-- Custom Modal for Confirming Reset (No alert/confirm) -->
+    <div id="resetModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl text-center">
+            <h3 class="font-serif-display text-xl font-semibold mb-2">Start Over?</h3>
+            <p class="text-sm text-[#6d6055] mb-6">This will clear all saved photos from this roadmap on your device.</p>
+            <div class="flex gap-3">
+                <button id="cancelResetBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-[#ede6df] text-[#2c2825] text-sm font-medium">Cancel</button>
+                <button id="confirmResetBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 text-white text-sm font-medium">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Previewing & Saving Exported Image (Helpful for Mobile) -->
+    <div id="previewModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+        <div class="bg-[#faf8f5] rounded-3xl p-4 max-w-sm w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center mb-3 px-1">
+                <h3 class="font-serif-display text-lg font-semibold">Our Roadmap Album</h3>
+                <button id="closePreviewBtn" class="p-1.5 rounded-full bg-[#ede6df] text-[#2c2825]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+            <div class="overflow-y-auto rounded-2xl border border-[#e5dcd3] mb-3 flex-grow bg-white">
+                <img id="exportedImagePreview" src="" alt="Roadmap Album Preview" class="w-full h-auto block">
+            </div>
+            <p class="text-[11px] text-center text-[#6d6055] mb-3">
+                On mobile, you can also long-press the image to save it to your Photos!
+            </p>
+            <a id="downloadLink" download="Our-Date-Roadmap.png" class="w-full py-3 bg-[#1f1b18] text-white text-center rounded-xl text-sm font-medium block">
+                Download Image
+            </a>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1f1b18] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 hidden toast-animate">
+        Saved to your roadmap!
+    </div>
+
+    <script>
+        /**
+         * Configuration: The 5 Date Challenges
+         */
+        const CHALLENGES = [
+            {
+                id: 1,
+                title: "Dinner Toast",
+                subtitle: "A 'cheers' shot or our first bite together.",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15.546c-.523 0-1.046.151-1.5.454a2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.701 2.701 0 00-1.5-.454M9 6v2m3-2v2m3-2v2M9 3h.01M12 3h.01M15 3h.01M21 21v-7a2 2 0 00-2-2H5a2 2 0 00-2 2v7h18zm-3-9v-2a2 2 0 00-2-2H8a2 2 0 00-2 2v2h12z" /></svg>`
+            },
+            {
+                id: 2,
+                title: "The Church",
+                subtitle: "Capturing a quiet, timeless moment.",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-2 2m2-2l2 2M5 21h14M7 21v-7l5-4 5 4v7" /></svg>`
+            },
+            {
+                id: 3,
+                title: "Out in Nature",
+                subtitle: "Fresh air, trees, and good company.",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>`
+            },
+            {
+                id: 4,
+                title: "Funny Face",
+                subtitle: "No posing allowed—be completely silly.",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
+            },
+            {
+                id: 5,
+                title: "The Final View",
+                subtitle: "Sunset or city lights to wrap up the day.",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>`
+            }
+        ];
+
+        /**
+         * IndexedDB Helper for persistent photo storage
+         */
+        const DB_NAME = 'DateRoadmapDB';
+        const STORE_NAME = 'photos';
+        let db = null;
+        let photosState = {}; // { [challengeId]: dataURL }
+        let activeChallengeId = null;
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function savePhotoToDB(id, dataUrl) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.put({ id, dataUrl, timestamp: Date.now() });
+                req.onsuccess = () => resolve();
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function loadAllPhotosFromDB() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.getAll();
+                req.onsuccess = () => {
+                    const map = {};
+                    req.result.forEach(item => {
+                        map[item.id] = item.dataUrl;
+                    });
+                    resolve(map);
+                };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function clearDB() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.clear();
+                req.onsuccess = () => resolve();
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        /**
+         * Helper: Compress image before saving to IndexedDB so storage stays fast & reliable
+         */
+        function compressImage(file, maxWidth = 1000, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                };
+                reader.onerror = reject;
+            });
+        }
+
+        /**
+         * UI Rendering
+         */
+        function renderRoadmap() {
+            const container = document.getElementById('roadmapList');
+            container.innerHTML = '';
+
+            let completedCount = 0;
+
+            CHALLENGES.forEach((challenge, index) => {
+                const photoUrl = photosState[challenge.id];
+                const isDone = Boolean(photoUrl);
+                if (isDone) completedCount++;
+
+                const card = document.createElement('div');
+                card.className = "flex items-start gap-4 animate-card";
+                card.style.animationDelay = `${index * 0.09}s`;
+
+                card.innerHTML = `
+                    <!-- Step Node -->
+                    <div class="flex-shrink-0 w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${
+                        isDone 
+                            ? 'node-done text-white' 
+                            : 'node-pending text-[#8a7d71]'
+                    }">
+                        ${isDone 
+                            ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>` 
+                            : challenge.icon
+                        }
+                    </div>
+
+                    <!-- Card Content -->
+                    <div class="flex-grow roadmap-card rounded-3xl p-5">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a67c52]">Stop 0${index + 1}</span>
+                            ${isDone ? `<span class="text-[10px] font-medium px-2.5 py-0.5 bg-[#f3ece3] text-[#7a6b5e] rounded-full border border-[#e6dcd0]">Captured</span>` : ''}
+                        </div>
+                        <h2 class="font-serif-display text-xl font-semibold text-[#1f1b18] leading-snug">${challenge.title}</h2>
+                        <p class="text-xs text-[#6d6055] mt-0.5 mb-4">${challenge.subtitle}</p>
+
+                        ${isDone ? `
+                            <div class="relative rounded-2xl overflow-hidden bg-[#f4efe9] photo-frame group cursor-pointer" onclick="triggerUpload(${challenge.id})">
+                                <img src="${photoUrl}" alt="${challenge.title}" class="w-full h-48 object-cover block transition-transform duration-500 group-hover:scale-105">
+                                <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 active:opacity-100 transition-opacity flex items-center justify-center">
+                                    <span class="bg-white/95 text-[#1f1b18] text-xs font-medium px-4 py-1.5 rounded-full shadow-md">Retake Photo</span>
+                                </div>
+                            </div>
+                        ` : `
+                            <button onclick="triggerUpload(${challenge.id})" class="w-full py-3.5 px-4 rounded-2xl border border-dashed border-[#c9bba9] bg-[#faf7f2] hover:bg-[#f2ece4] hover:border-[#a67c52] active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm font-medium text-[#5c5046]">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[#a67c52]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+                                <span>Capture Moment</span>
+                            </button>
+                        `}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Update Progress Bar
+            const pct = (completedCount / CHALLENGES.length) * 100;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+            document.getElementById('progressText').textContent = 
+                completedCount === CHALLENGES.length 
+                    ? `All 5 moments captured! Ready to export.` 
+                    : `${completedCount} of ${CHALLENGES.length} moments captured`;
+
+            // Enable export button if at least 1 photo is uploaded
+            document.getElementById('exportBtn').disabled = completedCount === 0;
+        }
+
+        function triggerUpload(id) {
+            activeChallengeId = id;
+            const input = document.getElementById('cameraInput');
+            input.value = ''; // reset so same file can be re-selected
+            input.click();
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        /**
+         * Export Roadmap as a Styled Single Image via HTML5 Canvas
+         */
+        async function generateRoadmapImage() {
+            const btn = document.getElementById('exportBtn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>Creating Album...</span>`;
+
+            try {
+                const canvas = document.getElementById('exportCanvas');
+                const ctx = canvas.getContext('2d');
+
+                const width = 1080;
+                const headerHeight = 220;
+                const itemHeight = 360;
+                const footerHeight = 120;
+                const height = headerHeight + (CHALLENGES.length * itemHeight) + footerHeight;
+
+                canvas.width = width;
+                canvas.height = height;
+
+                // 1. Background
+                ctx.fillStyle = '#faf8f5';
+                ctx.fillRect(0, 0, width, height);
+
+                // 2. Decorative Border
+                ctx.strokeStyle = '#e5dcd3';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(30, 30, width - 60, height - 60);
+
+                // 3. Header Text
+                ctx.fillStyle = '#a67c52';
+                ctx.font = '600 22px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText("NELLY'S DAY", width / 2, 105);
+
+                ctx.fillStyle = '#1f1b18';
+                ctx.font = 'italic 600 56px "Playfair Display", serif';
+                ctx.fillText('Five Little Moments', width / 2, 165);
+
+                // 4. Winding dashed line / footprints path down the center
+                ctx.save();
+                ctx.strokeStyle = '#d6ccc2';
+                ctx.lineWidth = 5;
+                ctx.setLineDash([14, 14]);
+                ctx.beginPath();
+                ctx.moveTo(width / 2, headerHeight + 20);
+                for (let i = 0; i < CHALLENGES.length; i++) {
+                    const yMid = headerHeight + i * itemHeight + itemHeight / 2;
+                    const xOffset = i % 2 === 0 ? -40 : 40;
+                    ctx.quadraticCurveTo(width / 2 + xOffset, yMid, width / 2, yMid + itemHeight / 2);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // Helper to load image safely
+                const loadImage = (src) => new Promise((resolve) => {
+                    if (!src) return resolve(null);
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                });
+
+                // 5. Draw each stop alternating left/right
+                for (let i = 0; i < CHALLENGES.length; i++) {
+                    const ch = CHALLENGES[i];
+                    const isLeft = i % 2 === 0;
+                    const yTop = headerHeight + i * itemHeight + 30;
+                    const cardW = 410;
+                    const cardH = 300;
+                    const cardX = isLeft ? 85 : width - 85 - cardW;
+
+                    // Card Shadow & Background
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(31, 27, 24, 0.08)';
+                    ctx.shadowBlur = 18;
+                    ctx.shadowOffsetY = 8;
+                    ctx.fillStyle = '#ffffff';
+                    roundRect(ctx, cardX, yTop, cardW, cardH, 24);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // Photo Area
+                    const imgPadding = 16;
+                    const imgX = cardX + imgPadding;
+                    const imgY = yTop + imgPadding;
+                    const imgW = cardW - imgPadding * 2;
+                    const imgH = 215;
+
+                    const img = await loadImage(photosState[ch.id]);
+                    ctx.save();
+                    roundRect(ctx, imgX, imgY, imgW, imgH, 16);
+                    ctx.clip();
+
+                    if (img) {
+                        // Cover crop
+                        const imgRatio = img.width / img.height;
+                        const boxRatio = imgW / imgH;
+                        let drawW, drawH, drawX, drawY;
+                        if (imgRatio > boxRatio) {
+                            drawH = imgH;
+                            drawW = imgH * imgRatio;
+                            drawX = imgX - (drawW - imgW) / 2;
+                            drawY = imgY;
+                        } else {
+                            drawW = imgW;
+                            drawH = imgW / imgRatio;
+                            drawX = imgX;
+                            drawY = imgY - (drawH - imgH) / 2;
+                        }
+                        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+                    } else {
+                        ctx.fillStyle = '#f4efe9';
+                        ctx.fillRect(imgX, imgY, imgW, imgH);
+                        ctx.fillStyle = '#b5a99c';
+                        ctx.font = '500 20px Inter, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Moment skipped', imgX + imgW / 2, imgY + imgH / 2 + 6);
+                    }
+                    ctx.restore();
+
+                    // Caption inside card
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#a67c52';
+                    ctx.font = '600 15px Inter, sans-serif';
+                    ctx.fillText(`0${i + 1}`, cardX + 20, yTop + cardH - 36);
+
+                    ctx.fillStyle = '#1f1b18';
+                    ctx.font = '600 22px "Playfair Display", serif';
+                    ctx.fillText(ch.title, cardX + 52, yTop + cardH - 35);
+
+                    // Center dot node
+                    const nodeY = yTop + cardH / 2;
+                    ctx.beginPath();
+                    ctx.arc(width / 2, nodeY, 14, 0, Math.PI * 2);
+                    ctx.fillStyle = img ? '#a67c52' : '#d6ccc2';
+                    ctx.fill();
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = '#faf8f5';
+                    ctx.stroke();
+                }
+
+                // 6. Footer Date
+                const today = new Date().toLocaleDateString('en-US', {
+                    month: 'long', day: 'numeric', year: 'numeric'
+                });
+                ctx.fillStyle = '#8a7d71';
+                ctx.font = '500 20px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(today, width / 2, height - 65);
+
+                // Show Preview Modal
+                const dataUrl = canvas.toDataURL('image/png');
+                document.getElementById('exportedImagePreview').src = dataUrl;
+                document.getElementById('downloadLink').href = dataUrl;
+                document.getElementById('previewModal').classList.remove('hidden');
+                document.getElementById('previewModal').classList.add('flex');
+
+            } catch (err) {
+                console.error(err);
+                showToast('Could not generate image. Try again.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        /**
+         * Event Listeners & App Boot
+         */
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await initDB();
+                photosState = await loadAllPhotosFromDB();
+            } catch (err) {
+                console.warn('IndexedDB unavailable, using in-memory state.', err);
+            }
+            renderRoadmap();
+
+            // Handle Photo Selection
+            document.getElementById('cameraInput').addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file || !activeChallengeId) return;
+
+                try {
+                    showToast('Saving moment...');
+                    const compressedUrl = await compressImage(file);
+                    photosState[activeChallengeId] = compressedUrl;
+                    if (db) {
+                        await savePhotoToDB(activeChallengeId, compressedUrl);
+                    }
+                    renderRoadmap();
+                    showToast('Saved to your roadmap!');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Error saving photo.');
+                }
+            });
+
+            // Export Button
+            document.getElementById('exportBtn').addEventListener('click', generateRoadmapImage);
+
+            // Preview Modal Close
+            document.getElementById('closePreviewBtn').addEventListener('click', () => {
+                document.getElementById('previewModal').classList.add('hidden');
+                document.getElementById('previewModal').classList.remove('flex');
+            });
+
+            // Reset Flow
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                document.getElementById('resetModal').classList.remove('hidden');
+                document.getElementById('resetModal').classList.add('flex');
+            });
+            document.getElementById('cancelResetBtn').addEventListener('click', () => {
+                document.getElementById('resetModal').classList.add('hidden');
+                document.getElementById('resetModal').classList.remove('flex');
+            });
+            document.getElementById('confirmResetBtn').addEventListener('click', async () => {
+                photosState = {};
+                if (db) await clearDB();
+                renderRoadmap();
+                document.getElementById('resetModal').classList.add('hidden');
+                document.getElementById('resetModal').classList.remove('flex');
+                showToast('Roadmap cleared.');
+            });
+        });
+    </script>
+</body>
+</html>
